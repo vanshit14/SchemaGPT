@@ -1,0 +1,8 @@
+.env
+venv/
+__pycache__/
+*.pyc
+schema_vectors.db
+embeddings.json
+chroma_db/
+/progress.md
