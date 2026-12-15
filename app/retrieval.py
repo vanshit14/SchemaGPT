@@ -92,7 +92,7 @@ def find_shortest_path(graph, start, end):
         if current == end:
             return path
 
-        for neighbour in graph[current]:
+        for neighbour in sorted(graph[current]):
 
             if neighbour not in visited:
                 visited.add(neighbour)
@@ -101,7 +101,46 @@ def find_shortest_path(graph, start, end):
     return []
 
 
-def retrieve_relevant_schema(question, top_k=7):
+def select_tables(question, ranked, graph, top_k):
+    """Prioritize named tables and connect candidates within a hard table budget."""
+    words = tokenize(question)
+    named = []
+    for table in ranked:
+        # Match regular plurals in schema names, including "order item".
+        tokens = tokenize(table)
+        if all(word in words or (word.endswith("s") and word[:-1] in words)
+               for word in tokens):
+            named.append(table)
+
+    # Explicit mentions complement the ranking instead of replacing it.
+    candidates = list(dict.fromkeys(named + ranked[:2]))
+    selected = []
+    available = set(ranked)
+    for candidate in candidates:
+        if len(selected) == top_k:
+            break
+        if candidate in selected:
+            continue
+        if not selected:
+            selected.append(candidate)
+            continue
+
+        paths = [find_shortest_path(graph, start, candidate) for start in selected]
+        path = min((p for p in paths if p), key=len, default=[])
+        if not path:
+            continue
+        additions = [table for table in path if table not in selected]
+        if len(selected) + len(additions) <= top_k and available.issuperset(additions):
+            selected.extend(additions)
+
+    return [table for table in ranked if table in selected]
+
+
+def retrieval_stages(question, top_k=7):
+    """Expose rankings and selected documents from one embedding pass."""
+
+    if type(top_k) is not int or top_k < 1:
+        raise ValueError("top_k must be a positive integer")
 
     project_root = Path(__file__).resolve().parent.parent
     database_path = project_root / "schema_vectors.db"
@@ -199,64 +238,12 @@ def retrieve_relevant_schema(question, top_k=7):
         reverse=True
     )
 
-    # Identify tables explicitly mentioned in the question
-    query_tokens = tokenize(question)
+    # 7. Select candidates and their connecting tables together.
+    ranked = [table for table, score in hybrid_ranked]
+    ranked_required_tables = select_tables(question, ranked, build_schema_graph(), top_k)
 
-    explicit_tables = []
-
-    for record in records:
-
-        table_tokens = tokenize(
-            record["table"].replace("_", " ")
-        )
-
-        if table_tokens.issubset(query_tokens):
-            explicit_tables.append(record["table"])
-
-
-    # Prefer explicitly mentioned tables.
-    # Fall back to the top 3 hybrid-ranked tables
-    # when no table names are explicitly mentioned.
-    if explicit_tables:
-        seed_tables = explicit_tables
-    else:
-        seed_tables = [
-            table
-            for table, score in hybrid_ranked[:3]
-        ]
-
-    # 7. Find shortest relationship paths between seed tables
-    graph = build_schema_graph()
-
-    required_tables = set(seed_tables)
-
-    for i in range(len(seed_tables)):
-
-        for j in range(i + 1, len(seed_tables)):
-
-            path = find_shortest_path(
-                graph,
-                seed_tables[i],
-                seed_tables[j]
-            )
-
-            required_tables.update(path)
-
-    
-    # 8. Prepare final ranked results
-
-    record_lookup = {
-        record["table"]: record
-        for record in records
-    }
-
-    # Sort required tables by their hybrid scores
-    ranked_required_tables = sorted(
-        required_tables,
-        key=lambda table: rrf_scores.get(table, 0),
-        reverse=True
-    )
-
+    # 8. Prepare final ranked results.
+    record_lookup = {record["table"]: record for record in records}
     results = []
 
     for table in ranked_required_tables:
@@ -270,7 +257,15 @@ def retrieve_relevant_schema(question, top_k=7):
             "hybrid_score": rrf_scores.get(table, 0)
         })
 
-    return results
+    return {
+        "semantic": [item["table"] for item in semantic_ranked],
+        "hybrid": ranked,
+        "context": results,
+    }
+
+
+def retrieve_relevant_schema(question, top_k=7):
+    return retrieval_stages(question, top_k)["context"]
 
 
 
