@@ -73,9 +73,44 @@ class ResponseTests(unittest.TestCase):
     def test_generator_returns_valid_answer(self):
         self.assertEqual(self.generate(json.dumps(READY)), READY)
 
+    def test_model_specific_request(self):
+        for model, level in [("gemini-3.8-flash", "LOW"), ("gemini-3.5-flash-lite", "MINIMAL")]:
+            with self.subTest(model=model), patch.object(sql_generator, "MODEL", model), \
+                    patch.object(sql_generator, "API_KEY", "offline"), \
+                    patch("urllib.request.urlopen", side_effect=TimeoutError) as send:
+                with self.assertRaises(TimeoutError):
+                    sql_generator.generate_sql("Find products", "Table: products")
+                request = send.call_args.args[0]
+                self.assertTrue(request.full_url.endswith(f"/{model}:generateContent"))
+                config = json.loads(request.data)["generationConfig"]
+                self.assertEqual(config["thinkingConfig"]["thinkingLevel"], level)
+                self.assertEqual(config["responseMimeType"], "application/json")
+                branches = config["responseJsonSchema"]["anyOf"]
+                answers = {b["properties"]["status"]["enum"][0]: b for b in branches}
+                self.assertEqual(set(answers), {"ready", "clarification_required", "insufficient_schema"})
+                for example in (READY, CLARIFY, INSUFFICIENT):
+                    branch = answers[example["status"]]
+                    self.assertEqual(set(branch["required"]), set(example))
+                    self.assertFalse(branch["additionalProperties"])
+                    for key in ("sql", "query_plan", "clarification_question"):
+                        expected = {str: "string", dict: "object", type(None): "null"}[type(example[key])]
+                        self.assertEqual(branch["properties"][key]["type"], expected)
+
+    def test_unsupported_model(self):
+        with patch.object(sql_generator, "MODEL", "typo"), patch.object(sql_generator, "API_KEY", "offline"):
+            with self.assertRaisesRegex(ValueError, "GEMINI_MODEL"):
+                sql_generator.generate_sql("Find products", "Table: products")
+
     def test_generator_enforces_contract(self):
         with self.assertRaisesRegex(ValueError, "sql"):
             self.generate(json.dumps(dict(READY, sql=None)))
+
+    def test_non_query_generation(self):
+        for answer in (CLARIFY, INSUFFICIENT):
+            with self.subTest(status=answer["status"]):
+                self.assertEqual(self.generate(json.dumps(answer)), answer)
+                with self.assertRaisesRegex(ValueError, "query_plan must be null"):
+                    self.generate(json.dumps(dict(answer, query_plan=READY["query_plan"])))
 
     def test_invalid_json(self):
         with self.assertRaisesRegex(ValueError, "invalid JSON"):
