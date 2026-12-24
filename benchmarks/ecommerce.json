@@ -1,0 +1,166 @@
+[
+  {
+    "question": "Return only product IDs for products priced strictly below 999.",
+    "sql": "SELECT product_id FROM products WHERE price < 999"
+  },
+  {
+    "question": "List the three cheapest products, returning only product ID then price. Sort by price ascending, breaking ties by product ID ascending.",
+    "sql": "SELECT product_id, price FROM products ORDER BY price, product_id LIMIT 3",
+    "ordered": true
+  },
+  {
+    "question": "How many distinct customers have placed orders? Return only the count.",
+    "sql": "SELECT COUNT(DISTINCT customer_id) FROM orders"
+  },
+  {
+    "question": "For each customer with orders, return customer ID then the sum of total_amount across all their orders, regardless of status.",
+    "sql": "SELECT customer_id, SUM(total_amount) FROM orders GROUP BY customer_id"
+  },
+  {
+    "question": "For each product with a category, return only product ID then category name.",
+    "sql": "SELECT p.product_id, c.category_name FROM products p JOIN categories c ON p.category_id = c.category_id"
+  },
+  {
+    "question": "Return only order IDs for orders with status Cancelled.",
+    "sql": "SELECT order_id FROM orders WHERE order_status = 'Cancelled'"
+  },
+  {
+    "question": "List product ID and price for products priced between 500 and 2000 inclusive.",
+    "sql": "SELECT product_id, price FROM products WHERE price BETWEEN 500 AND 2000"
+  },
+  {
+    "question": "Return the distinct cities where warehouses are located.",
+    "sql": "SELECT DISTINCT city FROM warehouses"
+  },
+  {
+    "question": "List warehouse ID, product ID and quantity for inventory records with fewer than 50 units.",
+    "sql": "SELECT warehouse_id, product_id, quantity FROM inventory WHERE quantity < 50"
+  },
+  {
+    "question": "List order IDs for orders without a coupon.",
+    "sql": "SELECT order_id FROM orders WHERE coupon_id IS NULL"
+  },
+  {
+    "question": "Show the earliest and latest order dates, in that order.",
+    "sql": "SELECT MIN(order_date), MAX(order_date) FROM orders"
+  },
+  {
+    "question": "How many orders were placed before January 1, 2026? Return only the count.",
+    "sql": "SELECT COUNT(*) FROM orders WHERE order_date < '2026-01-01'"
+  },
+  {
+    "question": "Return only the order IDs of the five most recent orders. Break date ties by highest order ID first.",
+    "sql": "SELECT order_id FROM orders ORDER BY order_date DESC, order_id DESC LIMIT 5",
+    "ordered": true
+  },
+  {
+    "question": "Return the two highest distinct product prices, highest first.",
+    "sql": "SELECT DISTINCT price FROM products ORDER BY price DESC LIMIT 2",
+    "ordered": true
+  },
+  {
+    "question": "List seller city and number of sellers for each city with sellers.",
+    "sql": "SELECT city, COUNT(*) FROM sellers GROUP BY city"
+  },
+  {
+    "question": "List each recorded order status and its order count.",
+    "sql": "SELECT order_status, COUNT(*) FROM orders GROUP BY order_status"
+  },
+  {
+    "question": "For each product reviewed, return product ID and average rating rounded to two decimal places.",
+    "sql": "SELECT product_id, ROUND(AVG(rating), 2) FROM reviews GROUP BY product_id"
+  },
+  {
+    "question": "For each payment method used, return the method and total payment amount across all statuses.",
+    "sql": "SELECT payment_method, SUM(amount) FROM payments GROUP BY payment_method"
+  },
+  {
+    "question": "List customer IDs with at least two orders, counting all statuses.",
+    "sql": "SELECT customer_id FROM orders GROUP BY customer_id HAVING COUNT(*) >= 2"
+  },
+  {
+    "question": "Return the product IDs of products priced above the average product price.",
+    "sql": "SELECT product_id FROM products WHERE price > (SELECT AVG(price) FROM products)"
+  },
+  {
+    "question": "How many customers have never placed an order? Return only the count.",
+    "sql": "SELECT COUNT(*) FROM customers c WHERE NOT EXISTS (SELECT 1 FROM orders o WHERE o.customer_id = c.customer_id)"
+  },
+  {
+    "question": "Return coupon codes and their discount percentages in descending discount order, breaking ties by coupon ID ascending.",
+    "sql": "SELECT coupon_code, discount_percent FROM coupons ORDER BY discount_percent DESC, coupon_id ASC",
+    "ordered": true
+  },
+  {
+    "question": "For each order with a customer, show order ID and customer name.",
+    "sql": "SELECT o.order_id, c.name FROM orders o JOIN customers c ON o.customer_id = c.customer_id"
+  },
+  {
+    "question": "For each saved address with a customer, show customer name then postal code, retaining duplicates.",
+    "sql": "SELECT c.name, a.postal_code FROM addresses a JOIN customers c ON c.customer_id = a.customer_id"
+  },
+  {
+    "question": "For each product with a seller, show product name and seller name.",
+    "sql": "SELECT p.product_name, s.seller_name FROM products p JOIN sellers s ON p.seller_id = s.seller_id"
+  },
+  {
+    "question": "Show tracking number and delivery partner name for each shipment with a partner.",
+    "sql": "SELECT s.tracking_number, d.partner_name FROM shipments s JOIN delivery_partners d ON s.partner_id = d.partner_id"
+  },
+  {
+    "question": "Show refund ID and the associated payment method for each refund with a matching payment.",
+    "sql": "SELECT r.refund_id, p.payment_method FROM refunds r JOIN payments p ON r.payment_id = p.payment_id"
+  },
+  {
+    "question": "Show each customer ID and number of orders, including customers with zero orders.",
+    "sql": "SELECT c.customer_id, COUNT(o.order_id) FROM customers c LEFT JOIN orders o ON c.customer_id = o.customer_id GROUP BY c.customer_id"
+  },
+  {
+    "question": "For every category, show category ID and product count, including categories without products.",
+    "sql": "SELECT c.category_id, COUNT(p.product_id) FROM categories c LEFT JOIN products p ON p.category_id = c.category_id GROUP BY c.category_id"
+  },
+  {
+    "question": "For every inventory record with matching product and warehouse, list product name, warehouse name and quantity.",
+    "sql": "SELECT p.product_name, w.warehouse_name, i.quantity FROM inventory i JOIN products p ON p.product_id = i.product_id JOIN warehouses w ON w.warehouse_id = i.warehouse_id"
+  },
+  {
+    "question": "List distinct customer name and product name pairs from all order items, regardless of order status.",
+    "sql": "SELECT DISTINCT c.name, p.product_name FROM customers c JOIN orders o ON o.customer_id = c.customer_id JOIN order_items i ON i.order_id = o.order_id JOIN products p ON p.product_id = i.product_id"
+  },
+  {
+    "question": "For each customer with refunds, return customer ID and total refund amount across their orders.",
+    "sql": "SELECT o.customer_id, SUM(r.refund_amount) FROM orders o JOIN payments p ON p.order_id = o.order_id JOIN refunds r ON r.payment_id = p.payment_id GROUP BY o.customer_id"
+  },
+  {
+    "question": "Show products with low inventory.",
+    "status": "clarification_required"
+  },
+  {
+    "question": "Which customers have placed large orders?",
+    "status": "clarification_required"
+  },
+  {
+    "question": "Find recently registered customers.",
+    "status": "clarification_required"
+  },
+  {
+    "question": "Which products have high ratings?",
+    "status": "clarification_required"
+  },
+  {
+    "question": "Show each product's weight in kilograms.",
+    "status": "insufficient_schema"
+  },
+  {
+    "question": "List customer dates of birth.",
+    "status": "insufficient_schema"
+  },
+  {
+    "question": "Show the floor area of each warehouse in square metres.",
+    "status": "insufficient_schema"
+  },
+  {
+    "question": "Return the fuel consumption of every delivery vehicle.",
+    "status": "insufficient_schema"
+  }
+]

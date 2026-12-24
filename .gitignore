@@ -6,3 +6,9 @@ schema_vectors.db
 embeddings.json
 chroma_db/
 /progress.md
+/reports/
+/data/
+/schema_metadata.json
+/schema_documents.json
+/learning-progress.md
+/docs/retrieval-evolution.md

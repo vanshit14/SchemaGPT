@@ -3,8 +3,8 @@ from unittest.mock import Mock, patch
 from urllib.error import HTTPError, URLError
 
 from app.query_service import ask_database
-from test_correction import BAD, reply
-from test_response_validator import INSUFFICIENT
+from tests.test_correction import BAD, reply
+from tests.test_response_validator import INSUFFICIENT
 
 
 def unavailable(headers=None):

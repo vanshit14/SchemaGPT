@@ -1,29 +1,11 @@
-
-import os
-import sys
 import json
 import re
 import sqlite3
-from pathlib import Path
 from collections import deque
 
-# Register PyTorch DLL directory
-torch_lib = (
-    Path(sys.prefix)
-    / "Lib"
-    / "site-packages"
-    / "torch"
-    / "lib"
-)
-
-_dll_directory = os.add_dll_directory(str(torch_lib))
-
-from sentence_transformers import SentenceTransformer
+from app.paths import DATA_DIR
+from app.embedding_model import get_model
 from app.schema_graph import build_schema_graph
-
-
-# Load model once instead of loading it for every question
-model = SentenceTransformer("all-MiniLM-L6-v2")
 
 
 def tokenize(text):
@@ -142,8 +124,7 @@ def retrieval_stages(question, top_k=7):
     if type(top_k) is not int or top_k < 1:
         raise ValueError("top_k must be a positive integer")
 
-    project_root = Path(__file__).resolve().parent.parent
-    database_path = project_root / "schema_vectors.db"
+    database_path = DATA_DIR / "schema_vectors.db"
 
     if not database_path.exists():
         raise FileNotFoundError(
@@ -151,7 +132,7 @@ def retrieval_stages(question, top_k=7):
         )
 
     # 1. Generate question embedding
-    query_embedding = model.encode(
+    query_embedding = get_model().encode(
         question,
         normalize_embeddings=True
     )

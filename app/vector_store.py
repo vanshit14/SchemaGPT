@@ -1,15 +1,12 @@
-
 import json
 import sqlite3
-from pathlib import Path
+
+from app.paths import DATA_DIR
 
 
 def create_vector_store():
-
-    project_root = Path(__file__).resolve().parent.parent
-
-    embeddings_path = project_root / "embeddings.json"
-    database_path = project_root / "schema_vectors.db"
+    embeddings_path = DATA_DIR / "embeddings.json"
+    database_path = DATA_DIR / "schema_vectors.db"
 
     # Load generated embeddings
     with open(embeddings_path, "r", encoding="utf-8") as file:
@@ -30,20 +27,13 @@ def create_vector_store():
             )
         """)
 
-        # Insert or update documents
-        for record in records:
-
-            cursor.execute("""
-                INSERT OR REPLACE INTO schema_documents
-                (id, document, embedding)
-                VALUES (?, ?, ?)
-            """, (
-                record["id"],
-                record["document"],
-                json.dumps(record["embedding"])
-            ))
-
-        connection.commit()
+        # IDs are positional. Replace the whole snapshot, rolling back on error.
+        with connection:
+            cursor.execute("DELETE FROM schema_documents")
+            cursor.executemany(
+                "INSERT INTO schema_documents (id, document, embedding) VALUES (?, ?, ?)",
+                ((r["id"], r["document"], json.dumps(r["embedding"])) for r in records),
+            )
 
         cursor.execute(
             "SELECT COUNT(*) FROM schema_documents"

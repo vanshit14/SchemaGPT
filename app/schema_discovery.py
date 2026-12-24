@@ -1,9 +1,9 @@
-
 import json
 import os
-from pathlib import Path
 
 from dotenv import load_dotenv
+
+from app.paths import DATA_DIR
 from app.db import get_connection
 
 load_dotenv()
@@ -119,10 +119,8 @@ if __name__ == "__main__":
 
     schema = discover_schema()
 
-    output_path = (
-        Path(__file__).resolve().parent.parent
-        / "schema_metadata.json"
-    )
+    DATA_DIR.mkdir(exist_ok=True)
+    output_path = DATA_DIR / "schema_metadata.json"
 
     with open(output_path, "w", encoding="utf-8") as file:
         json.dump(schema, file, indent=4, default=str)

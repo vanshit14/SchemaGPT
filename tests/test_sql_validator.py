@@ -58,8 +58,8 @@ class SQLTests(unittest.TestCase):
         retrieval = Mock()
         retrieval.retrieve_relevant_schema.return_value = [{"document": "Table: products"}]
         with patch.dict("sys.modules", {"app.retrieval": retrieval}):
-            from app.main import ask_database
-            with patch("app.main.generate_sql") as generate:
+            from app.query_service import ask_database
+            with patch("app.query_service.generate_sql") as generate:
                 generate.return_value = {"status": "ready", "sql": "DELETE FROM products"}
                 with self.assertRaisesRegex(ValueError, "SELECT"):
                     ask_database("Test")

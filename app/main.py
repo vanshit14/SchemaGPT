@@ -1,71 +1,96 @@
-
-from app.retrieval import retrieve_relevant_schema
-from app.sql_generator import generate_sql
-
-
-def ask_database(question):
-
-    # Retrieve relevant database schema
-    retrieved_results = retrieve_relevant_schema(question)
-
-    if not retrieved_results:
-        raise RuntimeError("No relevant schema was retrieved.")
-
-    # Prepare schema context for Gemini
-    schema_context = "\n\n".join(
-        result["document"]
-        for result in retrieved_results
-    )
-
-    # Understand question and generate SQL
-    response = generate_sql(
-        question=question,
-        schema_context=schema_context
-    )
-
-    return retrieved_results, response
+from app.query_service import ask_database
+from app.timing import measure
 
 
-if __name__ == "__main__":
+def timed_ask(question, clarifications=()):
+    timings = []
+    try:
+        with measure(timings, "Total request"):
+            return ask_database(question, clarifications, timings=timings)
+    finally:
+        print("\n========== Timings ==========")
+        for stage, seconds in timings:
+            print(f"{stage:<20} {seconds:9.3f} s")
 
+
+def display_results(result):
+    print("\n========== Results ==========")
+    if not result["rows"]:
+        print("No matching rows.")
+        return
+
+    def cell(value):
+        text = "NULL" if value is None else str(value)
+        text = "".join(c if c.isprintable() else " " for c in text)
+        return text if len(text) <= 40 else text[:37] + "..."
+
+    lines = [[cell(value) for value in row] for row in [result["columns"], *result["rows"]]]
+    widths = [max(map(len, column)) for column in zip(*lines)]
+    for index, line in enumerate(lines):
+        print(" | ".join(value.ljust(width) for value, width in zip(line, widths)))
+        if index == 0:
+            print("-+-".join("-" * width for width in widths))
+    if result["truncated"]:
+        print(f"Showing the first {len(result['rows'])} rows. More rows matched.")
+
+
+def run_cli():
     print("\n========== SchemaGPT ==========")
+    print("Use /cancel to start over or /exit to quit.")
 
-    question = input("\nAsk a database question: ").strip()
+    while True:
+        question = input("\nAsk a database question: ").strip()
+        if question.lower() == "/exit":
+            return
+        if not question or question.lower() == "/cancel":
+            continue
 
-    if not question:
-        print("Please enter a question.")
-
-    else:
-        try:
-            retrieved_results, response = ask_database(question)
+        clarifications = []
+        while True:
+            try:
+                results, response = timed_ask(question, clarifications)
+            except Exception as error:
+                print("\nSchemaGPT Error:", error)
+                break
 
             print("\n========== Retrieved Tables ==========")
+            for result in results:
+                print(f"{result['table']} (score: {result['hybrid_score']:.5f})")
 
-            for result in retrieved_results:
-                print(
-                    f"{result['table']} "
-                    f"(score: {result['hybrid_score']:.5f})"
-                )
-
-            print("\n========== Query Interpretation ==========")
-            print(response["interpretation"])
-
+            if response.get("service_retried"):
+                print("Retried Gemini once after a temporary service error (503).")
+            if response.get("correction_attempted"):
+                print("Gemini revised its response after a SQL error.")
             status = response["status"]
+            title = "Insufficient Schema" if status == "insufficient_schema" else "Query Interpretation"
+            print(f"\n========== {title} ==========")
+            print(response["interpretation"])
 
             if status == "ready":
                 print("\n========== Query Plan ==========")
                 print(response["query_plan"])
-
                 print("\n========== Generated SQL ==========")
                 print(response["sql"])
+                display_results(response["result"])
+                break
+            if status == "insufficient_schema":
+                break
 
-            elif status == "clarification_required":
-                print("\n========== Clarification Required ==========")
-                print(response["clarification_question"])
+            prompt = response["clarification_question"]
+            print("\n========== Clarification Required ==========")
+            print(prompt)
+            answer = input("Your answer: ").strip()
+            while not answer:
+                answer = input("Enter an answer or /cancel: ").strip()
+            if answer.lower() == "/exit":
+                return
+            if answer.lower() == "/cancel":
+                break
+            clarifications.append((prompt, answer))
 
-            else:
-                print("\n========== Insufficient Schema ==========")
-                print(response["interpretation"])
 
-        except Exception as error:
-            print("\nSchemaGPT Error:", error)
+if __name__ == "__main__":
+    try:
+        run_cli()
+    except (EOFError, KeyboardInterrupt):
+        print()

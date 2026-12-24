@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 160" fill="none">
+  <defs>
+    <linearGradient id="body">
+      <stop stop-color="#3765f8"/>
+      <stop offset=".23" stop-color="#749fff"/>
+      <stop offset=".52" stop-color="#416fff"/>
+      <stop offset="1" stop-color="#163fcd"/>
+    </linearGradient>
+    <linearGradient id="lid" x2=".8" y2="1">
+      <stop stop-color="#bcd9ff"/>
+      <stop offset="1" stop-color="#588aff"/>
+    </linearGradient>
+    <filter id="glow" x="-80%" width="260%" y="-400%" height="900%">
+      <feGaussianBlur stdDeviation="7"/>
+    </filter>
+    <g id="tier">
+      <path d="M196 0v23a44 15 0 0 0 88 0V0" fill="url(#body)" stroke="#2550ed"/>
+      <ellipse cx="240" rx="44" ry="15" fill="url(#lid)" stroke="#3e70ff"/>
+      <path d="M197 1a43 14 0 0 0 86 0" stroke="#d5ecff" stroke-width="1.6"/>
+      <circle cx="267" cy="23" r="2" fill="white"/>
+      <circle cx="274" cy="21" r="2" fill="#a7e6ff"/>
+    </g>
+    <g id="table">
+      <rect width="58" height="46" rx="7" y="3" fill="#dde8ff"/>
+      <rect width="58" height="46" rx="7" fill="white"/>
+      <path d="M0 14V7a7 7 0 0 1 7-7h44a7 7 0 0 1 7 7v7" fill="#c8dcff"/>
+      <g stroke="#8bafff" stroke-width="1.4">
+        <rect width="58" height="46" rx="7"/>
+        <path d="M0 14h58M0 30h58M19 14v32M39 14v32"/>
+      </g>
+      <path d="M8 7h15" stroke="#6696ff" stroke-width="3" stroke-linecap="round"/>
+    </g>
+    <path id="star" d="M0-10Q1-1 9 0 1 1 0 10-1 1-9 0-1-1 0-10" fill="#668fff"/>
+  </defs>
+  <g stroke="#88acff" stroke-width="1.6">
+    <path d="M116 68h33q9 0 9 9v6q0 9 9 9h36M275 65h33q9 0 9 9v12q0 9 9 9h39"/>
+    <path d="M196 54h-17q-8 0-8-8v-9q0-9-9-9h-28M284 106h14q8 0 8 8v6q0 9 9 9h31" stroke-dasharray="4 5"/>
+    <g fill="white">
+      <circle cx="158" cy="80" r="4"/>
+      <circle cx="317" cy="80" r="4"/>
+      <circle cx="130" cy="28" r="3"/>
+      <circle cx="350" cy="129" r="3"/>
+    </g>
+  </g>
+  <use href="#table" transform="translate(59 45) rotate(-6 29 23)"/>
+  <use href="#table" transform="translate(363 72) rotate(6 29 23)"/>
+  <use href="#star" transform="translate(339 34)"/>
+  <use href="#star" transform="translate(102 120) scale(.78)"/>
+  <use href="#star" transform="translate(393 46) scale(.46)"/>
+  <ellipse cx="240" cy="133" rx="48" ry="6" fill="#366bff" opacity=".25" filter="url(#glow)"/>
+  <use href="#tier" y="91"/>
+  <use href="#tier" y="64"/>
+  <use href="#tier" y="37"/>
+</svg>

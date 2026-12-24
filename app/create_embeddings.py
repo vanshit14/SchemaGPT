@@ -1,40 +1,20 @@
-
-import os
-import sys
 import json
-from pathlib import Path
 
-# Register PyTorch DLL directory
-torch_lib = (
-    Path(sys.prefix)
-    / "Lib"
-    / "site-packages"
-    / "torch"
-    / "lib"
-)
-
-_dll_directory = os.add_dll_directory(str(torch_lib))
-
-from sentence_transformers import SentenceTransformer
+from app.paths import DATA_DIR
+from app.embedding_model import get_model
 
 
 def generate_embeddings():
-
-    project_root = Path(__file__).resolve().parent.parent
-
     # Load schema documents
     with open(
-        project_root / "schema_documents.json",
+        DATA_DIR / "schema_documents.json",
         "r",
         encoding="utf-8"
     ) as file:
         documents = json.load(file)
 
-    # Load embedding model
-    model = SentenceTransformer("all-MiniLM-L6-v2")
-
     # Generate vectors
-    embeddings = model.encode(
+    embeddings = get_model().encode(
         documents,
         normalize_embeddings=True
     )
@@ -51,7 +31,7 @@ def generate_embeddings():
         })
 
     # Save embeddings
-    output_path = project_root / "embeddings.json"
+    output_path = DATA_DIR / "embeddings.json"
 
     with open(output_path, "w", encoding="utf-8") as file:
         json.dump(output, file, indent=4)

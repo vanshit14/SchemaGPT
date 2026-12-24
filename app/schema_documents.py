@@ -1,12 +1,11 @@
-
 import json
-from pathlib import Path
+
+from app.paths import DATA_DIR
 
 
 def load_schema_metadata():
 
-    project_root = Path(__file__).resolve().parent.parent
-    metadata_path = project_root / "schema_metadata.json"
+    metadata_path = DATA_DIR / "schema_metadata.json"
 
     with open(metadata_path, "r", encoding="utf-8") as file:
         return json.load(file)
@@ -52,8 +51,7 @@ if __name__ == "__main__":
 
     documents = create_schema_documents()
 
-    project_root = Path(__file__).resolve().parent.parent
-    output_path = project_root / "schema_documents.json"
+    output_path = DATA_DIR / "schema_documents.json"
 
     with open(output_path, "w", encoding="utf-8") as file:
         json.dump(documents, file, indent=4)

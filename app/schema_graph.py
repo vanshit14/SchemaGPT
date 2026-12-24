@@ -1,13 +1,12 @@
-
 import json
-from pathlib import Path
 from collections import deque
+
+from app.paths import DATA_DIR
 
 
 def load_schema():
 
-    project_root = Path(__file__).resolve().parent.parent
-    schema_path = project_root / "schema_metadata.json"
+    schema_path = DATA_DIR / "schema_metadata.json"
 
     with open(schema_path, "r", encoding="utf-8") as file:
         return json.load(file)

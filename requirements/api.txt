@@ -1,0 +1,5 @@
+fastapi==0.168.1
+starlette==1.10.0
+uvicorn==0.56.0
+# Used by the API tests
+httpx==0.29.0
